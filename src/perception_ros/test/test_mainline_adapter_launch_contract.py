@@ -279,7 +279,11 @@ class TestMainlineAdapterLaunchContract(unittest.TestCase):
             "cmd.working_mode = (mode_ == fsd_common::ControlMode::kEbs) ? 2 : 1;",
             control_node,
         )
-        self.assertIn("vehicle_tx_msg[7] = 2;    // EBS working mode", vehicle_if)
+        # The byte index and value are contractual; alignment spaces are not.
+        self.assertRegex(
+            vehicle_if,
+            r"(?m)^[ \t]*vehicle_tx_msg\[7\][ \t]*=[ \t]*2;[ \t]+// EBS working mode$",
+        )
 
     def test_vehicle_interface_watchdog_checksum_contract(self):
         vehicle_if_header = self._read(
