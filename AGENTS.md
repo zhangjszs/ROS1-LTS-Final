@@ -92,12 +92,16 @@ Match validation depth to change scope — no ritual re-runs, no skipped gates.
 | Bug fix | A regression test that fails without the fix |
 | Docs / agent specs | Self-review only — CI skips `docs/**` and `**.md` |
 
-CI runs on push to `main` (code paths only): `architecture-contract` (full build + all tests),
-`code-style`, `static-analysis`, `code-coverage` (+ daily cron). Two jobs run **only on PR or
-manual dispatch, not on push**: `localization_regression_ci` and (for non-perception paths)
-`perception_color_semantics_ci`. For direct-push localization changes, run the local counterpart
-(e.g. `scripts/validation/run_fg_validation.sh`, `validate_localization_fg_mainline_replay.sh`)
-or trigger the workflow manually.
+CI runs on push to `main` (code paths only): `architecture-contract` (full build + all tests +
+topic/deprecation/perf-stats/runtime-smoke contract checks), `code-style`, `static-analysis`,
+`code-coverage` (+ daily cron). `perception_color_semantics_ci` is a self-gate — it runs on push
+and PR alike, but only when its own assets change (check scripts, thresholds, metrics evaluator).
+The one genuine asymmetry: `localization_regression_ci` runs **only on PR or manual dispatch**
+(its content is localization validation-tooling smoke tests, not bag replays). For direct-push
+changes to `src/localization_*/**` or `perf_reports/scripts/**`, run the local counterparts
+(`scripts/validation/run_fg_validation.sh`, `validate_localization_fg_mainline_replay.sh`) or
+dispatch it with `gh workflow run localization-regression-ci.yaml` — don't open a PR just to
+trigger CI.
 
 Report verification honestly and at the right level: locally verified → CI verified →
 replay/bag verified → on-vehicle verified. Never fabricate results, trim failure output, or
@@ -126,7 +130,9 @@ protection — that grants autonomy, not license to lower the gates.
 ## Autonomy Boundaries
 
 Act autonomously inside the assigned task. Don't expand scope, bundle unrelated edits, or
-"improve" adjacent code. Stop and confirm with a human before:
+"improve" adjacent code. Never fold pre-existing uncommitted changes or untracked files into
+your commits without explicit confirmation — they may be the user's work in progress. Stop and
+confirm with a human before:
 
 - architecture decisions that cut across module boundaries or change public interfaces,
 - destructive git operations (`reset --hard`, `push --force`, `branch -D`, `clean` on shared work),

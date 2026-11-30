@@ -320,7 +320,7 @@ Use GitHub Issues for problems that need sustained tracking — not to record ro
 When adding significant features or changing behavior that others rely on:
 1. Update the relevant `docs/modules/<module>/` document
 2. Reserve `docs/plans/` for genuine long-running initiatives — not one-off tasks
-3. Add a `CHANGELOG.md` entry for notable, user-visible changes
+3. Add a `CHANGELOG.md` entry for releases and significant user-visible changes — not routine work
 
 ---
 
