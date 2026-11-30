@@ -31,6 +31,9 @@ jobs:
         with:
           python-version: "3.8"
 
+      - name: Install tooling dependencies
+        run: python -m pip install -r perf_reports/requirements.txt
+
       - name: Verify tooling files exist
         run: |
           test -f perf_reports/scripts/compare_backends.py

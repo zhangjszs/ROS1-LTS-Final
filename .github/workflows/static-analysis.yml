@@ -76,7 +76,7 @@ jobs:
       - name: Prepare ROS Noetic container
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends sudo python3-catkin-tools python3-osrf-pycommon python3-rosdep python3-pip ros-noetic-rostest
+          apt-get install -y --no-install-recommends sudo python3-catkin-tools python3-osrf-pycommon python3-rosdep python3-pip ros-noetic-rostest ros-noetic-gtsam libpcl-dev libeigen3-dev libopencv-dev
           test -f /opt/ros/noetic/setup.bash
           sudo rosdep init 2>/dev/null || true
           rosdep update --include-eol-distros --rosdistro noetic
@@ -86,11 +86,12 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            clang-tidy-14 \
             python3-catkin-tools \
             libpcl-dev \
             libeigen3-dev
-          sudo update-alternatives --install /usr/bin/clang-tidy clang-tidy /usr/bin/clang-tidy-14 100
+          # Focal has no clang-tidy-14 apt package; preserve LLVM 14 with a hash-verified wheel.
+          printf '%s\n' 'clang-tidy==14.0.6 --hash=sha256:c9ffcb91f17ee920fdd7a83f30484f3cb4c183f7b490d092373e4a6f2c82729d' > /tmp/clang-tidy-requirements.txt
+          python3 -m pip install --only-binary=:all: --no-deps --require-hashes -r /tmp/clang-tidy-requirements.txt
           clang-tidy --version
 
       - name: Build with compile_commands.json

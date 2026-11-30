@@ -43,7 +43,7 @@ jobs:
       - name: Prepare ROS Noetic container
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends sudo python3-catkin-tools python3-osrf-pycommon python3-rosdep python3-pip ros-noetic-rostest
+          apt-get install -y --no-install-recommends sudo python3-catkin-tools python3-osrf-pycommon python3-rosdep python3-pip ros-noetic-rostest ros-noetic-gtsam libpcl-dev libeigen3-dev libopencv-dev
           test -f /opt/ros/noetic/setup.bash
           sudo rosdep init 2>/dev/null || true
           rosdep update --include-eol-distros --rosdistro noetic
@@ -67,7 +67,7 @@ jobs:
         timeout-minutes: 5
         run: |
           source /opt/ros/noetic/setup.bash
-          cd ${{ env.CATKIN_WS }}
+          cd "$CATKIN_WS"
           # Configure with coverage flags
           catkin config --init --extend /opt/ros/noetic \
             --cmake-args \
@@ -79,7 +79,7 @@ jobs:
       - name: Build packages
         run: |
           source /opt/ros/noetic/setup.bash
-          cd ${{ env.CATKIN_WS }}
+          cd "$CATKIN_WS"
           catkin build --no-status --summarize 2>&1 | tee build.log
         timeout-minutes: 90
 
@@ -87,8 +87,8 @@ jobs:
         timeout-minutes: 15
         run: |
           source /opt/ros/noetic/setup.bash
-          source ${{ env.CATKIN_WS }}/devel/setup.bash
-          cd ${{ env.CATKIN_WS }}
+          source "$CATKIN_WS/devel/setup.bash"
+          cd "$CATKIN_WS"
 
           echo "=== Running catkin tests ==="
           catkin run_tests --no-status --summarize 2>&1 | tee test.log || true
@@ -98,7 +98,7 @@ jobs:
 
       - name: Generate coverage report (lcov)
         run: |
-          cd ${{ env.CATKIN_WS }}
+          cd "$CATKIN_WS"
 
           echo "=== Capturing coverage data ==="
           # Capture coverage data
@@ -135,7 +135,7 @@ jobs:
 
       - name: Generate coverage report (gcovr - XML for Codecov)
         run: |
-          cd ${{ env.CATKIN_WS }}
+          cd "$CATKIN_WS"
 
           echo "=== Generating Cobertura XML report ==="
           gcovr \

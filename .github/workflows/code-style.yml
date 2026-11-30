@@ -32,12 +32,6 @@ permissions:
 jobs:
   cpp-format:
     runs-on: ubuntu-22.04
-    container:
-      # Preserve the ROS Noetic/Focal ABI on a supported hosted runner.
-      image: osrf/ros:noetic-desktop@sha256:d5b6240d52269a86c3dcdacbca2a94e655a8fe9ea98390f2af0486b496ee6bf3
-    defaults:
-      run:
-        shell: bash
     name: C++ Format Check
     timeout-minutes: 15
     steps:
@@ -47,9 +41,9 @@ jobs:
 
       - name: Install clang-format
         run: |
-          apt-get update
-          apt-get install -y clang-format-14
-          update-alternatives --install /usr/bin/clang-format clang-format /usr/bin/clang-format-14 100
+          sudo apt-get update
+          sudo apt-get install -y clang-format-14
+          sudo update-alternatives --install /usr/bin/clang-format clang-format /usr/bin/clang-format-14 100
           clang-format --version
 
       - name: Check C++ Format
