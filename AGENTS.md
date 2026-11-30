@@ -220,6 +220,14 @@ fix(localization): correct IMU time offset
 chore(config): update cone trust parameters
 ```
 
+### Commit, push and collaboration cadence
+
+- Make each commit a coherent, independently reviewable logical change; normally include its regression tests. Do not split by file/line count or mix unrelated work.
+- Complete the applicable existing build/test/lint gates and self-review before a consolidated push. Push earlier only for required remote validation, blockers or handoff, and record why. Never bypass validation to reduce CI runs.
+- Prefer one issue per independent PR; consolidate related corrections from a review round into the existing PR.
+- Comment on claims, material decisions, blockers, delivery evidence (SHA, PR, tests and remaining risks), and consolidated acceptance only. Preserve required project state, handoff, negative-test and safety evidence; avoid redundant progress comments.
+- Prefer squash merge only under existing project policy and authorization; preserve independently useful audit, rollback or release history. Do not merge, close issues or rewrite shared branches without authorization. ROS safety and verification take precedence over noise reduction.
+
 ### PR Description Should Include
 - Problem/solution summary
 - Impacted packages and launch/config files
