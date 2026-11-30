@@ -16,21 +16,37 @@ concurrency:
 env:
   CATKIN_WS: ${{ github.workspace }}
 
+permissions:
+  contents: read
+
 jobs:
   coverage:
-    runs-on: ubuntu-20.04
+    permissions:
+      contents: read
+      pull-requests: write
+    runs-on: ubuntu-22.04
+    container:
+      # Preserve the ROS Noetic/Focal ABI on a supported hosted runner.
+      image: osrf/ros:noetic-desktop@sha256:d5b6240d52269a86c3dcdacbca2a94e655a8fe9ea98390f2af0486b496ee6bf3
+    defaults:
+      run:
+        shell: bash
     name: Build and Test with Coverage
     timeout-minutes: 120
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          persist-credentials: false
           fetch-depth: 0  # Full history for better coverage analysis
 
-      - name: Setup ROS Noetic
-        uses: ros-tooling/setup-ros@v0.7
-        with:
-          required-ros-distributions: noetic
+      - name: Prepare ROS Noetic container
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends sudo python3-catkin-tools python3-osrf-pycommon python3-rosdep python3-pip ros-noetic-rostest
+          test -f /opt/ros/noetic/setup.bash
+          sudo rosdep init 2>/dev/null || true
+          rosdep update --include-eol-distros --rosdistro noetic
 
       - name: Install dependencies
         timeout-minutes: 10
@@ -42,13 +58,18 @@ jobs:
             python3-coverage \
             python3-pytest-cov
 
+      - name: Install package dependencies
+        timeout-minutes: 15
+        run: |
+          rosdep install --from-paths src --ignore-src -r -y --rosdistro noetic
+
       - name: Configure catkin for coverage
         timeout-minutes: 5
         run: |
           source /opt/ros/noetic/setup.bash
           cd ${{ env.CATKIN_WS }}
           # Configure with coverage flags
-          catkin config \
+          catkin config --init --extend /opt/ros/noetic \
             --cmake-args \
             -DCMAKE_BUILD_TYPE=Coverage \
             -DCMAKE_CXX_FLAGS="--coverage -fprofile-arcs -ftest-coverage" \
@@ -129,7 +150,7 @@ jobs:
             --exclude '.*CMakeFiles/.*'
 
       - name: Upload coverage to Codecov
-        uses: codecov/codecov-action@v5
+        uses: codecov/codecov-action@0fb7174895f61a3b6b78fc075e0cd60383518dac # v5
         with:
           files: |
             coverage.info
@@ -141,7 +162,7 @@ jobs:
           token: ${{ secrets.CODECOV_TOKEN }}
 
       - name: Upload coverage artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: coverage-reports
           path: |
@@ -152,7 +173,7 @@ jobs:
 
       - name: Comment coverage summary
         if: always() && github.event_name == 'pull_request'
-        uses: actions/github-script@v7
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
         with:
           script: |
             const fs = require('fs');
@@ -201,14 +222,14 @@ jobs:
             }
 
   coverage-summary:
-    runs-on: ubuntu-20.04
+    runs-on: ubuntu-22.04
     name: Coverage Summary
     needs: coverage
     timeout-minutes: 10
     if: always()
     steps:
       - name: Download coverage artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: coverage-reports
           path: coverage-reports

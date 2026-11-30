@@ -20,18 +20,32 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   contract-check:
-    runs-on: ubuntu-20.04
+    runs-on: ubuntu-22.04
+    container:
+      # Preserve the ROS Noetic/Focal ABI on a supported hosted runner.
+      image: osrf/ros:noetic-desktop@sha256:d5b6240d52269a86c3dcdacbca2a94e655a8fe9ea98390f2af0486b496ee6bf3
+    defaults:
+      run:
+        shell: bash
     timeout-minutes: 120
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Setup ROS Noetic
-        uses: ros-tooling/setup-ros@v0.7
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          required-ros-distributions: noetic
+          persist-credentials: false
+
+      - name: Prepare ROS Noetic container
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends sudo python3-catkin-tools python3-osrf-pycommon python3-rosdep python3-pip ros-noetic-rostest
+          test -f /opt/ros/noetic/setup.bash
+          sudo rosdep init 2>/dev/null || true
+          rosdep update --include-eol-distros --rosdistro noetic
 
       - name: Install dependencies
         timeout-minutes: 15
@@ -45,7 +59,7 @@ jobs:
             libpcl-dev \
             libeigen3-dev
           sudo rosdep init 2>/dev/null || true
-          rosdep update --rosdistro noetic
+          rosdep update --include-eol-distros --rosdistro noetic
 
       - name: Install package dependencies
         timeout-minutes: 15
