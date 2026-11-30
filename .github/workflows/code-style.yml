@@ -51,7 +51,7 @@ jobs:
           find src -type f \( -name "*.cpp" -o -name "*.hpp" -o -name "*.h" \) \
             -print0 | xargs -0 -r -n1 clang-format -i --
           # Show the exact formatter-generated changes; the job remains red on any diff.
-          git -c core.quotePath=false diff --no-ext-diff --no-color --exit-code -- src/
+          git -c core.quotePath=false diff --no-ext-diff --no-color --exit-code -- ':(glob)src/**/*.cpp' ':(glob)src/**/*.hpp' ':(glob)src/**/*.h'
         timeout-minutes: 10
 
   python-format:

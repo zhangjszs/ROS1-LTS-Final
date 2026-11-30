@@ -30,8 +30,7 @@ TEST(SpeedProfileTest, SinglePoint) {
 }
 
 TEST(SpeedProfileTest, LateralAccelerationLimitOverridesMinimumSpeed) {
-  const std::vector<planning_core::Point2D> path = {
-      {0.0, 0.0}, {1.0, 0.0}, {2.0, 0.0}, {3.0, 0.0}};
+  const std::vector<planning_core::Point2D> path = {{0.0, 0.0}, {1.0, 0.0}, {2.0, 0.0}, {3.0, 0.0}};
   std::vector<double> speeds;
 
   planning_core::SpeedProfileParams params;

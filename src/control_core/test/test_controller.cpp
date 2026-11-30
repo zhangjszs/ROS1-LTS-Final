@@ -181,8 +181,8 @@ TEST(SkipControllerTest, CountErrorUsesAbsoluteHeading) {
   // dx = 0, dy = 0-(-1)=1, signed = 1*cos(0) = 1 > 0 → return -|error|
   double err_car_right = controller.CountError(0.0, 0.0, 0.0, -1.0, 0.0);
 
-  EXPECT_GT(err_car_left, 0.0);     // left of path → positive
-  EXPECT_LT(err_car_right, 0.0);    // right of path → negative
+  EXPECT_GT(err_car_left, 0.0);   // left of path → positive
+  EXPECT_LT(err_car_right, 0.0);  // right of path → negative
   EXPECT_NEAR(err_car_left, -err_car_right, 1e-9);
 }
 

@@ -7,7 +7,6 @@
 
 #include <fsd_common/geometry_utils.hpp>
 #include <fsd_common/logging.hpp>
-
 #include <localization_core/confidence_utils.hpp>
 #include <localization_core/location_mapper.hpp>
 
@@ -82,9 +81,8 @@ bool LocationMapper::UpdateFromIns(const Asensing& imu, CarState* state_out) {
   // z 轴去除重力分量：FRD 车体系下 gz = g * cos(roll) * cos(pitch)
   // roll/pitch 来自 INS，单位为角度制，需转换为弧度
   constexpr double kGravity = 9.79;
-  mins_.z_acc = imu_data.z_acc +
-                kGravity * std::cos(::fsd_common::DegToRad(imu_data.roll)) *
-                              std::cos(::fsd_common::DegToRad(imu_data.pitch));
+  mins_.z_acc = imu_data.z_acc + kGravity * std::cos(::fsd_common::DegToRad(imu_data.roll)) *
+                                     std::cos(::fsd_common::DegToRad(imu_data.pitch));
 
   if (!has_carstate_) {
     car_state_.car_state.theta = 0.0;
