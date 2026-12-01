@@ -1,241 +1,151 @@
-# Repository Guidelines
+# AGENTS.md
 
-## Project Overview
-This is a ROS Noetic `catkin` workspace for autonomous driving (FSD HUAT). Main code lives in `src/`.
+Engineering contract for AI coding agents working in this repository. Keep it specific to this
+project; generic coding knowledge does not belong here.
 
-### Module Organization
-- `*_core/`: Algorithmic modules without ROS dependencies
-- `*_ros/`: ROS wrappers (nodes, launch integration, topic/parameter plumbing)
-- `src/autodrive_msgs/`: Shared message definitions
-- `src/fsd_common/`: Shared constants, geometric definitions, and cone types
-- `src/fsd_launch/`: Mission/subsystem launch composition and runtime config
-- `src/fsd_visualization/`: Unified visualization and RViz markers
-- `docs/`: Design, interface contracts, and process documentation
-- `scripts/`: Development, CI contracts, validation, benchmarks, and vehicle deployment tooling
-- `perf_reports/`: Performance regression benchmarking and automated reporting framework
+Companion files, to avoid duplication:
+- `CLAUDE.md` — system technical reference (architecture details, config hierarchy, debugging, rosbags, diagnostics) and the Claude Code entry point.
+- `CONTRIBUTING.md` — human contributor guide; the delivery workflow there matches this file.
+- `docs/README.md` — full documentation index. Load on demand by area, not at startup.
+- `docs/agents/` — agent tooling configs (issue tracker, triage labels, domain docs).
 
-**Do not edit generated workspace artifacts in `build/`, `devel/`, or `logs/`.**
+If rules ever disagree between these files, this file governs agent behavior.
 
----
+## Project Snapshot
 
-## Build Commands
+ROS Noetic `catkin` workspace (FSD HUAT autonomous racing). Source in `src/`; `build/`, `devel/`,
+`log/` are generated — never edit or commit them.
 
-### Full Build
+Build tooling is `catkin_tools` (`catkin build`), **not `catkin_make`** — mixing them corrupts
+the workspace. If a build behaves inexplicably, `catkin clean -y` and rebuild. Always
+`source /opt/ros/noetic/setup.bash` first, and `source devel/setup.bash` after building.
+
+## Repository Map
+
+| Location | Role |
+| --- | --- |
+| `src/*_core/` | Pure algorithm packages — **no ROS dependencies** (PCL, Eigen only) |
+| `src/*_ros/` | ROS wrappers: topics, services, params, per-package `config/` |
+| `src/autodrive_msgs/` | Message definitions only (`HUAT_ConeDetections`, `HUAT_CarState`, `HUAT_PathLimits`, `HUAT_VehicleCmd`, `DiagnosticsHelper`) |
+| `src/fsd_common/` | Shared constants, geometry, cone types, `topic_contract.hpp` |
+| `src/fsd_launch/` | Mission/subsystem launch composition, `config/missions/`, `config/vehicles/` |
+| `src/fsd_visualization/` | RViz config and visualization nodes |
+| `src/ins/` | INS message compatibility bridge |
+| `scripts/` | `ci/`, `validation/`, `dev/`, `vehicle/`, `benchmarks/`, `tools/` |
+| `docs/` | Design docs, contracts, guides — indexed by `docs/README.md` |
+| `perf_reports/` | Performance regression benchmarking and reporting |
+
+Architectural hard rules (violations fail the `architecture-contract` CI job):
+- `*_core` packages must not depend on ROS.
+- `autodrive_msgs` contains message definitions only.
+- New algorithm work goes into the matching `*_core` package with unit tests; `*_ros` wrappers
+  stay thin.
+
+## Build / Test / Lint
+
 ```bash
-source /opt/ros/noetic/setup.bash
-catkin build --no-status --summarize
-source devel/setup.bash
-```
+catkin build --no-status --summarize        # full build
+catkin build <package>                      # single package
+catkin run_tests <package> --no-status      # package tests
+catkin_test_results build/<package>
 
-### Build Single Package
-```bash
-catkin build <package_name>
-```
+# Single test binary / filtered case (after building with tests)
+./build/<package>/test/test_<name> --gtest_filter="*Pattern*"
 
-### Build with Tests
-```bash
-catkin build --cmake-args -DCMAKE_BUILD_TYPE=Debug
-```
-
----
-
-## Test Commands
-
-### Run All Tests
-```bash
-catkin run_tests --no-status --summarize
-catkin_test_results build
-```
-
-### Run Single Package Tests
-```bash
-catkin run_tests <package_name>
-catkin_test_results build/<package_name>
-```
-
-### Run Individual Test Binary (after building)
-```bash
-# Find the test binary in build/<package>/test/
-./build/<package>/test/test_<name>
-```
-
-### Run with GTest Filter
-```bash
-./build/perception_core/test/test_cone_tracker --gtest_filter="*ConeTracker*"
-```
-
-### ROS Launch Testing
-```bash
+# Full-stack replay validation
 roslaunch fsd_launch trackdrive.launch simulation:=true bag:=/path/to.bag
 ```
 
----
+Style and lint are enforced by tooling — `.clang-format`, `.flake8`, `.clang-tidy`,
+`.pre-commit-config.yaml` (clang-format, black, isort, flake8, bandit). Run
+`pre-commit run --files <changed files>` before committing. Do not hand-apply style rules the
+tools already own; do not reformat untouched code.
 
-## Linting & Code Formatting
+## Project Contracts
 
-### C++ Formatting (Required before commit)
-```bash
-clang-format -i <file>
-clang-format -i src/*/src/*.cpp src/*/include/*.hpp
-```
+- **Topics & frames**: canonical names are defined in code —
+  `src/fsd_common/include/fsd_common/topic_contract.hpp` (`world`, `base_link`, `velodyne`,
+  `imu`; subsystem topics). Use the constants; legacy names are grandfathered, don't add new
+  non-conforming ones. Naming draft: `docs/system_specifications/06_topic_frame_param_contract_v1_draft.md`.
+- **Config layering** (later overrides earlier): `*_ros/config/<subsystem>_base.yaml` →
+  `<subsystem>_<mode>.yaml` → `fsd_launch/config/missions/<mission>/…` →
+  `fsd_launch/config/vehicles/<vehicle>/…` → `*.local.yaml` (gitignored). Change behavior via
+  the right layer; don't fork base config when a mission/vehicle override exists.
+- **PathLimits timestamps**: `HUAT_PathLimits` carries `header.stamp` (original sensor/LiDAR
+  time) and `stamp` (planning publish time, for e2e latency). Always construct it with
+  `FinalizePathLimitsMessage(msg, input_stamp, frame_id)` — see `planning_ros/contract_utils.hpp`.
+- **Safety-critical surfaces**: control command paths, vehicle interface/CAN bridge, EBS,
+  braking, command timeouts. Treat changes conservatively: targeted tests + replay validation,
+  and deliver via PR with review (see Delivery Workflow), never as a drive-by change.
+- **Cone color semantics and perception/localization regression baselines** are guarded by
+  dedicated CI + `scripts/ci/` scripts; don't loosen thresholds to make a run green.
 
-### C++ Linting
-```bash
-clang-tidy <file> -- -std=c++17
-```
+## Validation Strategy
 
-### Python Formatting
-```bash
-black <file_or_dir>
-isort <file_or_dir>
-```
+Match validation depth to change scope — no ritual re-runs, no skipped gates.
 
-### Python Linting
-```bash
-flake8 <file_or_dir>
-bandit -ll -r src/
-```
+| Change | Minimum validation |
+| --- | --- |
+| `*_core` algorithm | Unit tests (`catkin run_tests <pkg>`); plus the covering script in `scripts/ci/` or `scripts/validation/` if one exists for that area |
+| `*_ros` wrapper / launch | Build + `roslaunch <mission>.launch simulation:=true bag:=…` smoke |
+| Config / params | Mission replay + the matching check script (e.g. `scripts/ci/verify_geometry_config.sh`) |
+| Bug fix | A regression test that fails without the fix |
+| Docs / agent specs | Self-review only — CI skips `docs/**` and `**.md` |
 
-### Pre-commit Hooks (Install once)
-```bash
-pre-commit install
-pre-commit run --all-files
-```
+CI runs on push to `main` (code paths only): `architecture-contract` (full build + all tests +
+topic/deprecation/perf-stats/runtime-smoke contract checks), `code-style`, `static-analysis`,
+`code-coverage` (+ daily cron). `perception_color_semantics_ci` is a self-gate — it runs on push
+and PR alike, but only when its own assets change (check scripts, thresholds, metrics evaluator).
+The one genuine asymmetry: `localization_regression_ci` runs **only on PR or manual dispatch**
+(its content is localization validation-tooling smoke tests, not bag replays). For direct-push
+changes to `src/localization_*/**` or `perf_reports/scripts/**`, run the local counterparts
+(`scripts/validation/run_fg_validation.sh`, `validate_localization_fg_mainline_replay.sh`) or
+dispatch it with `gh workflow run localization-regression-ci.yaml` — don't open a PR just to
+trigger CI.
 
----
+Report verification honestly and at the right level: locally verified → CI verified →
+replay/bag verified → on-vehicle verified. Never fabricate results, trim failure output, or
+call something done that wasn't run.
 
-## Code Style Guidelines
+## Delivery Workflow
 
-### Language Standard
-- **C++**: Target C++17
-- **Python**: 3.8+
+Trunk-based development on `main` (the only living branch). It currently has no branch
+protection — that grants autonomy, not license to lower the gates.
 
-### Naming Conventions
-| Element | Convention | Example |
-|---------|------------|---------|
-| Files (C++) | lower_snake_case | `lidar_cluster_core.cpp` |
-| Files (Python) | lower_snake_case | `cone_detector.py` |
-| Classes | UpperCamelCase | `ConeTracker` |
-| Functions | lower_snake_case | `extract_features()` |
-| Variables | lower_snake_case | `detection_score` |
-| Constants | UPPER_SNAKE_CASE | `MAX_ITERATIONS` |
-| ROS Topics/Services | lower_snake_case | `/perception/cones` |
-| Namespaces | lower_snake_case | `perception::clustering` |
+- **Routine changes** (scoped fixes, features, tuning, docs): implement → scoped validation →
+  self-review → commit to `main` → push. No PR, no issue, no handoff file.
+- **PR reserved for**: architectural changes, safety-critical control/vehicle changes, breaking
+  interface changes, complex migrations, parallel work that would collide, or when independent
+  review genuinely adds value.
+- **Issues reserved for** problems that need sustained tracking — not for recording routine
+  work. Manage via `gh` CLI per `docs/agents/issue-tracker.md`; labels per
+  `docs/agents/triage-labels.md`.
+- **Commits**: Conventional Commits — `<type>(<scope>): <description>` with `feat`, `fix`,
+  `chore`, `docs`, `refactor`, `test`. One complete logical change per commit; no mechanical
+  splitting. Push in batches of complete changes — every code push re-triggers CI.
+- Don't create plan/report/log/handoff files for ordinary tasks. `docs/reports/` holds the
+  historical audit and migration records; `docs/plans/` for genuine long-running initiatives.
+  Link existing records instead of restating them.
 
-### C++ Formatting Rules (from `.clang-format`)
-- **Indentation**: 2 spaces, no tabs
-- **Column limit**: 100 characters
-- **Braces**: Attached (Egyptian style)
-- **Pointers/References**: Left-aligned (`int* ptr`, `int& ref`)
-- **Includes**: Regrouped (ROS → STL → Third-party → Project)
-- **Access modifier offset**: -1 (private/protected indented)
+## Autonomy Boundaries
 
-### Include Order (C++)
-```cpp
-// 1. ROS headers
-#include <ros/ros.h>
-#include <sensor_msgs/PointCloud2.h>
+Act autonomously inside the assigned task. Don't expand scope, bundle unrelated edits, or
+"improve" adjacent code. Never fold pre-existing uncommitted changes or untracked files into
+your commits without explicit confirmation — they may be the user's work in progress. Stop and
+confirm with a human before:
 
-// 2. Standard library
-#include <vector>
-#include <string>
+- architecture decisions that cut across module boundaries or change public interfaces,
+- destructive git operations (`reset --hard`, `push --force`, `branch -D`, `clean` on shared work),
+- changes to CI workflows, branch protection, deployment, or vehicle startup scripts,
+- new third-party dependencies,
+- safety-critical changes beyond the explicitly authorized scope.
 
-// 3. Third party (Eigen, PCL, OpenCV)
-#include <pcl/point_cloud.h>
-#include <Eigen/Dense>
-
-// 4. Project headers
-#include "perception_core/clustering.h"
-```
-
-### Error Handling
-- **C++**: Use exceptions sparingly; prefer error codes or `std::optional<T>` for recoverable errors
-- **Python**: Raise specific exceptions; avoid bare `except:`
-- **ROS**: Use `ROS_ERROR()`, `ROS_WARN()` for logging; return false on failure
-
-### Type Conventions
-- Use `const` by default for references and pointers when not modifying
-- Prefer `int64_t` for timestamps (microseconds)
-- Use `double` for floating-point calculations
-- Avoid raw loops; use STL algorithms or Eigen operations
-
-### Class Structure
-```cpp
-class ConeTracker {
- public:
-  ConeTracker() = default;
-  explicit ConeTracker(const Config& config);
-  bool update(const PointCloud& cloud);
-
- private:
-  struct Impl;  // PImpl idiom for heavy implementations
-  std::unique_ptr<Impl> impl_;
-};
-```
-
-### ROS Node Structure
-- Use a class wrapper around the node handle
-- Initialize in constructor or `init()` method
-- Use callbacks as class methods bound via `ros::Timer` or subscriptions
-
----
-
-## Testing Guidelines
-
-### Test File Naming
-- C++: `test_<feature>.cpp` in `<package>/test/`
-- Python: `test_<feature>.py`
-
-### Test Organization
-- Unit tests in `*_core/test/` for algorithmic changes
-- Integration tests in `*_ros/test/` for ROS interfaces
-- Performance benchmarks in `<package>/benchmark/`
-
-### GTest Patterns
-```cpp
-TEST(ConeTrackerTest, UpdatesPositions) {
-  ConeTracker tracker;
-  EXPECT_TRUE(tracker.update(cloud));
-  EXPECT_EQ(tracker.size(), 3u);
-}
-```
-
----
-
-## Commit Guidelines
-
-### Commit Message Format (Conventional Commits)
-```
-<type>(<scope>): <description>
-
-[optional body]
-```
-
-Types: `feat`, `fix`, `chore`, `docs`, `refactor`, `test`
-
-Examples:
-```
-feat(planning): add skidpad detection
-fix(localization): correct IMU time offset
-chore(config): update cone trust parameters
-```
-
-### PR Description Should Include
-- Problem/solution summary
-- Impacted packages and launch/config files
-- Validation commands run (with results)
-- Linked issue/task
-- Screenshots for visualization changes
-
-<!-- OPENWIKI:START -->
+Delivery message: what actually changed, validation evidence (commands + results), remaining
+risks and blockers — concise, no filler. Placeholder completion (TODO stubs, `test.skip`,
+unimplemented branches presented as done) is a blocker, not a deliverable.
 
 ## OpenWiki
 
-This repository can optionally have a generated `openwiki/` evidence index; it is not currently present in this workspace. When it exists, treat it as optional just-in-time context, not required startup reading.
-
-- Treat source code and tests as authoritative. A brief's unknowns and review items are verification gaps, not automatic requirements.
-- Prefer the narrowest quiet validation that proves the changed behavior. Preserve complete failure output.
-
-No OpenWiki GitHub Actions workflow is committed in this repository today. If one is later configured to refresh the generated wiki, do not hand-edit its OpenWiki pages unless explicitly asked; prefer updating source code/docs and letting OpenWiki regenerate.
-
-<!-- OPENWIKI:END -->
+No generated `openwiki/` index and no refresh workflow are committed today. If one appears,
+treat it as optional just-in-time context: source code and tests stay authoritative, and a
+brief's unknowns are verification gaps, not requirements.

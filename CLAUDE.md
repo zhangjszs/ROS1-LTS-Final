@@ -1,42 +1,21 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+This file is the Claude Code entry point and the system technical reference for this repository.
+The engineering contract — workflow, validation strategy, delivery model, autonomy boundaries —
+lives in `AGENTS.md`; follow it. What remains here is reference material for working on the
+system itself.
 
 ## Project Overview
 
 2025HUAT is a Formula Student Driverless (FSD) autonomous racing system built on ROS1 Noetic. The project uses a **Core + ROS Wrapper** architecture to decouple ROS middleware from algorithm logic.
 
-## Build System
+## Build & Test
 
-**Build tool:** `catkin_tools` (NOT `catkin_make`)
-
+Build tooling is `catkin_tools` (`catkin build`), **not `catkin_make`**. Build, test, lint, and
+replay commands, plus the scope-matched validation strategy, are in `AGENTS.md` — use those.
 ```bash
-# Build all packages
-cd ~/2025huat
-catkin build
-
-# Build specific package
-catkin build <package_name>
-
-# Clean build
-catkin clean -y
-catkin build
-
-# Source workspace
+catkin build --no-status --summarize
 source devel/setup.bash
-```
-
-## Testing
-
-```bash
-# Run all tests
-catkin run_tests
-
-# Run tests for specific package
-catkin run_tests <package_name>
-
-# Alternative test command
-catkin test
 ```
 
 ## Architecture
@@ -179,9 +158,7 @@ State control: Write '2025' to `scripts/vehicle/autoStartGkj/command` to trigger
 
 ## Coordinate Frames
 
-- **Global frame:** `velodyne` or `global_frame` (acts as map frame)
-- **Ego frame:** `base_link` (vehicle center)
-- **Sensor frame:** `velodyne` (LiDAR sensor)
+Canonical topic and frame names are defined in code — `src/fsd_common/include/fsd_common/topic_contract.hpp`. Use the constants (`world`, `base_link`, `velodyne`, `imu`); don't invent new names.
 
 ## Coding Patterns
 
@@ -303,22 +280,14 @@ roslaunch fsd_launch tools/rviz.launch rviz_mode:=dual
 ```
 
 ## Project Documentation
-Additional documentation files:
-- `docs/README.md` - Documentation navigation index
-- `docs/reports/HANDOFF.md` - Current code state and phase handoff notes
-- `docs/reports/RESTRUCTURE_PLAN.md` - Codebase refactoring plan and implementation records
-- `docs/reports/remaining_work_audit_*.md` - Audit of incomplete features and missing dependencies
-- `docs/competition/` - Competition rules, track specs, and cone details
-- `src/*/README.md` - Package-specific documentation for each module
 
-## Project Status
-✅ All packages build successfully
-✅ All core packages have unit tests
-✅ All core packages have documentation
-✅ Unified package version: 1.0.0
-✅ Unified license: BSD-3-Clause
-✅ CI/CD automation: ROS CI, Code Coverage, Static Analysis
-✅ File permissions standardized
+- `docs/README.md` — documentation index; load by area when needed, not upfront
+- `docs/system_specifications/` — interface, TF/time, failure-mode, control-protocol contracts
+- `docs/modules/`, `docs/architecture/` — per-subsystem design docs and degradation architecture
+- `docs/reports/` — historical audit, validation, and migration records (dated snapshots, not current status)
+- `docs/agents/` — agent tooling configs (issue tracker, triage labels, domain docs)
+- `docs/competition/` — competition rules, track specs, and cone details
+- `src/*/README.md` — package-specific documentation for each module
 
 ## Important Notes
 
@@ -348,9 +317,8 @@ Each package maintains its own config files:
 - `localization_ros/config/location.yaml`
 - `localization_ros/config/state_estimator.yaml`
 
-### Deprecated Code
-
-The `_deprecated/` directory contains old code kept for reference. Do not use or modify.
+Config values load through the layered scheme described in `AGENTS.md`
+(base → mode → mission → vehicle → `*.local.yaml`).
 
 ## Project Standards
 
@@ -362,13 +330,11 @@ The `_deprecated/` directory contains old code kept for reference. Do not use or
 
 ## CI/CD and Quality Assurance
 
-### Continuous Integration
+GitHub Actions run on push to `main` (code paths — `docs/**` and `**.md` are skipped) and on PRs:
 
-The project uses GitHub Actions for automated testing:
-
-- **ROS CI**: Builds all packages and runs tests on every push/PR
-- **Code Coverage**: Generates coverage reports using gcov/lcov
-- **Static Analysis**: Runs cppcheck and clang-tidy for code quality
+- `architecture-contract` — full catkin build + all tests
+- `code-style` / `static-analysis` / `code-coverage` — clang-format/black checks, cppcheck + clang-tidy, gcov/lcov (+ daily cron)
+- `perception_color_semantics_ci`, `localization_regression_ci` — guarded regression baselines (PR or manual dispatch; see `AGENTS.md`)
 
 ### Running Static Analysis Locally
 
@@ -482,21 +448,29 @@ Always use `FinalizePathLimitsMessage(msg, input_stamp, frame_id)` when construc
 
 ## Audit Comment Convention
 
-Code changes from the system audit use `// B<N>:` tags for traceability:
-- B1–B6: P0 safety fixes (array bounds, NaN guards, message sync, timeouts)
-- B7–B22: P1 improvements (observability, documentation, latency tracking)
-
-When adding new audit-style fixes, continue the numbering sequence.
+Audit-derived fixes are tagged in code as `// B<N>:` (B1–B6 P0 safety fixes; B7+ P1 improvements; the sequence has continued past B22). When adding new audit-style fixes, continue the numbering sequence.
 
 <!-- OPENWIKI:START -->
 
 ## OpenWiki
 
-This repository has a generated `openwiki/` evidence index. It is optional just-in-time context, not required startup reading.
-
-- Treat source code and tests as authoritative. A brief's unknowns and review items are verification gaps, not automatic requirements.
-- Prefer the narrowest quiet validation that proves the changed behavior. Preserve complete failure output.
-
-The scheduled OpenWiki GitHub Actions workflow refreshes the repository wiki. Do not hand-edit generated OpenWiki pages unless explicitly asked; prefer updating source code/docs and letting OpenWiki regenerate.
+No generated `openwiki/` index and no refresh workflow are committed today. If one appears, treat
+it as optional just-in-time context: source code and tests stay authoritative, and a brief's
+unknowns or review items are verification gaps, not requirements. Prefer the narrowest validation
+that proves the changed behavior; preserve complete failure output.
 
 <!-- OPENWIKI:END -->
+
+## Agent skills
+
+### Issue tracker
+
+Issues 以 GitHub Issues 形式跟踪(`zhangjszs/ROS1-LTS-Final`,经 `gh` CLI)。见 `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+使用默认五角色标签词汇(`needs-triage` / `needs-info` / `ready-for-agent` / `ready-for-human` / `wontfix`)。见 `docs/agents/triage-labels.md`。
+
+### Domain docs
+
+单上下文布局:根目录 `CONTEXT.md` + `docs/adr/`。见 `docs/agents/domain.md`。

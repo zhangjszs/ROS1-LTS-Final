@@ -9,7 +9,7 @@ Thank you for your interest in contributing to the 2025HUAT Formula Student Driv
 - [Coding Standards](#coding-standards)
 - [Testing](#testing)
 - [Commit Guidelines](#commit-guidelines)
-- [Pull Request Process](#pull-request-process)
+- [Delivery Workflow](#delivery-workflow)
 - [Documentation](#documentation)
 
 ---
@@ -258,40 +258,49 @@ Use the package or module name as scope: `perception`, `planning`, `control`, `l
 
 ---
 
-## Pull Request Process
+## Delivery Workflow
 
-1. **Create a feature branch** from `main`:
+This project develops on `main` (trunk-based). Match the process to the change, not the other way around.
+
+### Direct commits (collaborators with push access)
+
+For routine changes — scoped fixes, features, tuning, documentation:
+
+1. Make your changes following the coding standards above
+2. Run tests and linters scoped to what you touched:
    ```bash
-   git checkout -b feat/your-feature-name
+   catkin build <package> && catkin run_tests <package>
+   pre-commit run --files <changed_files>
    ```
+3. Self-review the diff, commit with a Conventional Commits message
+   (`feat(planning): …`, `fix(localization): …`), and push to `main`
 
-2. **Make your changes** following the coding standards above
+Push complete logical changes in batches — each code push re-triggers CI
+(`docs/**` and markdown-only pushes are skipped).
 
-3. **Run tests** and ensure they pass:
-   ```bash
-   catkin build
-   catkin run_tests
-   ```
+### Pull requests (when review adds real value)
 
-4. **Run linters** on changed files:
-   ```bash
-   clang-format -i <changed_files>
-   pre-commit run --all-files
-   ```
+Open a PR instead of pushing directly when the change is architectural, safety-critical
+(control/vehicle command paths, EBS, braking), breaks an interface, is a complex migration,
+or would collide with parallel work. Include:
 
-5. **Update documentation** if your change affects:
-   - Architecture → update `docs/`
-   - APIs → update relevant `*_ros/README.md`
-   - Configuration → update config files and docs
+- Problem/solution summary
+- Impacted packages and launch/config files
+- Validation commands run (with results)
+- Linked issue/task
+- Screenshots for visualization changes
 
-6. **Submit a PR** with:
-   - Problem/solution summary
-   - Impacted packages and launch/config files
-   - Validation commands run (with results)
-   - Linked issue/task
-   - Screenshots for visualization changes
+Ensure CI passes and address review feedback before merging.
 
-7. **Address review feedback** and ensure CI passes
+External contributors without push access always go through a branch + PR:
+
+```bash
+git checkout -b feat/your-feature-name
+```
+
+### Issues
+
+Use GitHub Issues for problems that need sustained tracking — not to record routine work. See `docs/agents/issue-tracker.md` for conventions.
 
 ---
 
@@ -308,10 +317,10 @@ Use the package or module name as scope: `perception`, `planning`, `control`, `l
 
 ### Adding Documentation
 
-When adding new features:
-1. Update or create the relevant `docs/modules/<module>/` document
-2. Add a design document to `docs/plans/` for significant changes
-3. Update `CHANGELOG.md` with the change entry
+When adding significant features or changing behavior that others rely on:
+1. Update the relevant `docs/modules/<module>/` document
+2. Reserve `docs/plans/` for genuine long-running initiatives — not one-off tasks
+3. Add a `CHANGELOG.md` entry for releases and significant user-visible changes — not routine work
 
 ---
 
