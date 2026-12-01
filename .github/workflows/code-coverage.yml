@@ -34,6 +34,11 @@ jobs:
     name: Build and Test with Coverage
     timeout-minutes: 120
     steps:
+      - name: Install Git for checkout and Codecov metadata
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates
+
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -74,7 +79,9 @@ jobs:
           # Configure with coverage flags
           catkin config --init --extend /opt/ros/noetic \
             --cmake-args \
-            -DCMAKE_BUILD_TYPE=Coverage \
+            -DCMAKE_BUILD_TYPE=Debug \
+            '-DCMAKE_CXX_FLAGS_DEBUG=-O2 -g' \
+            '-DCMAKE_C_FLAGS_DEBUG=-O2 -g' \
             -DCMAKE_CXX_FLAGS="--coverage -fprofile-arcs -ftest-coverage" \
             -DCMAKE_C_FLAGS="--coverage -fprofile-arcs -ftest-coverage" \
             -DCMAKE_EXE_LINKER_FLAGS="--coverage"
@@ -94,10 +101,10 @@ jobs:
           cd "$CATKIN_WS"
 
           echo "=== Running catkin tests ==="
-          catkin run_tests --no-status --summarize 2>&1 | tee test.log || true
+          catkin run_tests --no-status --summarize 2>&1 | tee test.log
 
           echo "=== Test results ==="
-          catkin_test_results build || true
+          catkin_test_results build
 
       - name: Generate coverage report (lcov)
         run: |
