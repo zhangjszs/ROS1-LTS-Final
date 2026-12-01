@@ -19,9 +19,6 @@ CMD_TOPIC="verify/cmd"
 CARSTATE_TOPIC="verify/state"
 PATHLIMITS_TOPIC="verify/path"
 APPROACH_TOPIC="verify/goal"
-LEGACY_CMD_TOPIC="legacy/cmd"
-LEGACY_CARSTATE_TOPIC="legacy/state"
-LEGACY_APPROACH_TOPIC="legacy/goal"
 
 FAIL=0
 
@@ -60,7 +57,16 @@ run_dump() {
   shift
   local out
   out="$(mktemp)"
-  roslaunch --dump-params "$launch_file" "$@" > "$out"
+  if ! roslaunch --dump-params "$launch_file" "$@" > "$out"; then
+    echo "[FAIL] roslaunch parameter dump failed: ${launch_file}" >&2
+    rm -f "$out"
+    return 1
+  fi
+  if [[ ! -s "$out" ]]; then
+    echo "[FAIL] empty roslaunch parameter dump: ${launch_file}" >&2
+    rm -f "$out"
+    return 1
+  fi
   echo "$out"
 }
 
@@ -99,32 +105,26 @@ check_standard_mission() {
   rm -f "$out"
 }
 
-check_legacy_toggle() {
+# Legacy control/vehicle topic compatibility was intentionally removed in
+# b1dab0d41b2295ae9ce5547d6bbbcbd4ba5a2bb6 (P1). Assert it stays absent,
+# rather than resurrecting an obsolete control interface to satisfy CI.
+check_legacy_removed() {
   local launch_file="${ROOT_DIR}/src/fsd_launch/launch/trackdrive.launch"
-
-  echo "[INFO] checking legacy toggles via trackdrive.launch"
+  echo "[INFO] checking canonical-only topic contract via trackdrive.launch"
   local out
-  out="$(run_dump "$launch_file" \
-    cmd_topic:=${CMD_TOPIC} \
-    carstate_topic:=${CARSTATE_TOPIC} \
-    pathlimits_topic:=${PATHLIMITS_TOPIC} \
-    approaching_goal_topic:=${APPROACH_TOPIC} \
-    publish_legacy_cmd_topic:=true \
-    subscribe_legacy_topics:=true \
-    subscribe_legacy_cmd_topic:=true \
-    legacy_cmd_topic:=${LEGACY_CMD_TOPIC} \
-    legacy_carstate_topic:=${LEGACY_CARSTATE_TOPIC} \
-    legacy_approaching_goal_topic:=${LEGACY_APPROACH_TOPIC})"
-
-  check_contains "$out" "/control/publish_legacy_cmd_topic: true" "legacy-toggle"
-  check_contains "$out" "/control/subscribe_legacy_topics: true" "legacy-toggle"
-  check_contains "$out" "/control/legacy_cmd_topic: ${LEGACY_CMD_TOPIC}" "legacy-toggle"
-  check_contains "$out" "/control/legacy_carstate_topic: ${LEGACY_CARSTATE_TOPIC}" "legacy-toggle"
-  check_contains "$out" "/control/legacy_approaching_goal_topic: ${LEGACY_APPROACH_TOPIC}" "legacy-toggle"
-
-  check_contains "$out" "/vehicle_interface/subscribe_legacy_cmd_topic: true" "legacy-toggle"
-  check_contains "$out" "/vehicle_interface/legacy_cmd_topic: ${LEGACY_CMD_TOPIC}" "legacy-toggle"
-
+  out="$(run_dump "$launch_file")"
+  check_contains "$out" "/control/cmd_topic: vehicle/cmd" "canonical-only"
+  check_contains "$out" "/vehicle_interface/cmd_topic: vehicle/cmd" "canonical-only"
+  for pattern in \
+    "/control/publish_legacy_cmd_topic:" \
+    "/control/subscribe_legacy_topics:" \
+    "/control/legacy_cmd_topic:" \
+    "/control/legacy_carstate_topic:" \
+    "/control/legacy_approaching_goal_topic:" \
+    "/vehicle_interface/subscribe_legacy_cmd_topic:" \
+    "/vehicle_interface/legacy_cmd_topic:"; do
+    check_not_contains "$out" "$pattern" "canonical-only"
+  done
   rm -f "$out"
 }
 
@@ -201,7 +201,7 @@ main() {
   check_standard_mission "autocross"
   check_standard_mission "skidpad"
   check_standard_mission "acceleration"
-  check_legacy_toggle
+  check_legacy_removed
   check_ebs
   check_full_sim
 
