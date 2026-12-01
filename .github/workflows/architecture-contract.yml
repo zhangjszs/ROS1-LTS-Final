@@ -42,7 +42,7 @@ jobs:
       - name: Prepare ROS Noetic container
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends netbase sudo python3-catkin-tools python3-osrf-pycommon python3-rosdep python3-pip ros-noetic-rostest ros-noetic-gtsam libpcl-dev libeigen3-dev libopencv-dev
+          apt-get install -y --no-install-recommends netbase ripgrep sudo python3-catkin-tools python3-osrf-pycommon python3-rosdep python3-pip ros-noetic-rostest ros-noetic-gtsam libpcl-dev libeigen3-dev libopencv-dev
           # Socket::resolveService uses the system services database; verify container prerequisites.
           getent services http/tcp | grep -Eq '[[:space:]]80/tcp([[:space:]]|$)'
           getent services https/tcp | grep -Eq '[[:space:]]443/tcp([[:space:]]|$)'
