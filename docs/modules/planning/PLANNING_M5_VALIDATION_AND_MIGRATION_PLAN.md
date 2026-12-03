@@ -199,7 +199,7 @@ jobs:
 
 ### 4.4 Regression Prevention
 
-Every PR must pass M5 validation before merge:
+Every planning-pipeline change must pass M5 validation before landing on `main` — whether delivered by direct push or PR:
 
 ```bash
 # Pre-commit hook
