@@ -113,7 +113,7 @@ class TestMainlineAdapterLaunchContract(unittest.TestCase):
         self.assertIn('<arg name="legacy_budget_sec" default="0.15"/>', adapter_only)
 
     def test_replay_suite_defaults_legacy_budget_to_015(self):
-        replay_suite = self._read("scripts/run_adapter_replay_suite.sh")
+        replay_suite = self._read("scripts/validation/run_adapter_replay_suite.sh")
         self.assertIn('LEGACY_BUDGET_SEC="${LEGACY_BUDGET_SEC:-0.15}"', replay_suite)
 
     def test_cross_module_topic_contracts_are_absolute(self):
@@ -279,7 +279,11 @@ class TestMainlineAdapterLaunchContract(unittest.TestCase):
             "cmd.working_mode = (mode_ == fsd_common::ControlMode::kEbs) ? 2 : 1;",
             control_node,
         )
-        self.assertIn("vehicle_tx_msg[7] = 2;    // EBS working mode", vehicle_if)
+        # The byte index and value are contractual; alignment spaces are not.
+        self.assertRegex(
+            vehicle_if,
+            r"(?m)^[ \t]*vehicle_tx_msg\[7\][ \t]*=[ \t]*2;[ \t]+// EBS working mode$",
+        )
 
     def test_vehicle_interface_watchdog_checksum_contract(self):
         vehicle_if_header = self._read(
@@ -305,11 +309,11 @@ class TestMainlineAdapterLaunchContract(unittest.TestCase):
                 f"Missing color semantics threshold file: {env_file}",
             )
 
-        gate_script = REPO_ROOT / "scripts/check_color_semantics_regression_mode.sh"
+        gate_script = REPO_ROOT / "scripts/ci/check_color_semantics_regression_mode.sh"
         self.assertTrue(gate_script.exists(), f"Missing color semantics gate script: {gate_script}")
 
     def test_mode_regression_script_invokes_color_semantics_gate(self):
-        mode_script = self._read("scripts/check_perception_regression_mode.sh")
+        mode_script = self._read("scripts/ci/check_perception_regression_mode.sh")
         self.assertIn("--color-bag", mode_script)
         self.assertIn("check_color_semantics_regression_mode.sh", mode_script)
 
@@ -321,7 +325,7 @@ class TestMainlineAdapterLaunchContract(unittest.TestCase):
         self.assertIn("test_mainline_adapter_launch_contract.py", workflow)
 
     def test_pathlimits_v2_cutover_replay_script_contract(self):
-        script = self._read("scripts/validate_pathlimits_v2_cutover_replay.sh")
+        script = self._read("scripts/validation/validate_pathlimits_v2_cutover_replay.sh")
         self.assertIn("control_prefer_pathlimits_v2:=true", script)
         self.assertIn("control_enable_pathlimits_v2_auto_fallback:=true", script)
         self.assertIn("enable_pathlimits_v2_publish:=false", script)
@@ -332,7 +336,7 @@ class TestMainlineAdapterLaunchContract(unittest.TestCase):
         self.assertIn("diagnostics_count", script)
 
     def test_pathlimits_v2_cutover_matrix_script_contract(self):
-        script = self._read("scripts/run_pathlimits_v2_cutover_matrix.sh")
+        script = self._read("scripts/validation/run_pathlimits_v2_cutover_matrix.sh")
         self.assertIn("validate_pathlimits_v2_cutover_replay.sh", script)
         self.assertIn("MISSIONS_CSV", script)
         self.assertIn("matrix.tsv", script)

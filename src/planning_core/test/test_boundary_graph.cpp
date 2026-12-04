@@ -183,7 +183,7 @@ TEST(BoundaryGraph, BuildEdgesRespectsMaxEdgeLength) {
 
   std::vector<std::tuple<double, double, int, double>> cones = {
       {0.0, 0.0, cfg.left_color, 0.9},
-      {5.0, 0.0, cfg.left_color, 0.9},   // 5m apart > max_edge_length=3
+      {5.0, 0.0, cfg.left_color, 0.9},  // 5m apart > max_edge_length=3
       {0.0, -3.0, cfg.right_color, 0.9},
   };
   EXPECT_TRUE(graph.BuildGraph(cones));

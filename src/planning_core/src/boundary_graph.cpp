@@ -314,9 +314,8 @@ void AutocrossModeStateMachine::Update(bool loop_closure_stable) {
 
   // Clamp to reasonable range. Must allow negative values so the exit
   // threshold (-kExitFastLapThreshold) is reachable from FAST_LAP.
-  stable_frame_count_ =
-      std::clamp(stable_frame_count_, -static_cast<int>(kExitFastLapThreshold),
-                 static_cast<int>(kEnterFastLapThreshold));
+  stable_frame_count_ = std::clamp(stable_frame_count_, -static_cast<int>(kExitFastLapThreshold),
+                                   static_cast<int>(kEnterFastLapThreshold));
 
   // State transitions with hysteresis
   switch (mode_) {

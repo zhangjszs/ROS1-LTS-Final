@@ -43,9 +43,5 @@
         <arg name="vehicle_local_config" value="$(arg vehicle_local_config)"/>
     </include>
 
-    <!-- None: for EBS test without planning -->
-    <group if="$(eval arg('planner') == 'none')">
-        <node pkg="rospy" type="message" name="planning_disabled_notice" output="screen"
-              args="Planning disabled (planner:=none) - EBS test mode"/>
-    </group>
+    <!-- None: deliberately launch no planning node (EBS test mode). -->
 </launch>
