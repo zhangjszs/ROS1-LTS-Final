@@ -264,7 +264,12 @@ This project develops on `main` (trunk-based). Match the process to the change, 
 
 ### Direct commits (collaborators with push access)
 
-For routine changes — scoped fixes, features, tuning, documentation:
+For this personally maintained repository, authorized maintainers default to direct `main` delivery:
+pass applicable local/CI validation and self-review before pushing. Keep the existing compilation,
+test, security scanning, and safety acceptance gates. Report checks actually run; do not change the
+version, publish a release, or create a formal tag without explicit authorization.
+
+For applicable changes:
 
 1. Make your changes following the coding standards above
 2. Run tests and linters scoped to what you touched:
@@ -278,11 +283,12 @@ For routine changes — scoped fixes, features, tuning, documentation:
 Push complete logical changes in batches — each code push re-triggers CI
 (`docs/**` and markdown-only pushes are skipped).
 
-### Pull requests (when review adds real value)
+### Optional pull requests
 
-Open a PR instead of pushing directly when the change is architectural, safety-critical
-(control/vehicle command paths, EBS, braking), breaks an interface, is a complex migration,
-or would collide with parallel work. Include:
+A PR is an optional tool for coordination, a reviewable diff, or CI evidence. Independent or
+external review is not required for personal-maintainer changes. Existing permissions and GitHub
+protection still apply. Follow [AGENTS.md](AGENTS.md) for owner authorization and safety validation
+on high-risk work. If you use a PR, include:
 
 - Problem/solution summary
 - Impacted packages and launch/config files
@@ -290,7 +296,8 @@ or would collide with parallel work. Include:
 - Linked issue/task
 - Screenshots for visualization changes
 
-Ensure CI passes and address review feedback before merging.
+Ensure applicable CI passes and the branch is conflict-free before merging.
+Summarize material decisions and evidence in existing PRs rather than posting routine updates.
 
 External contributors without push access always go through a branch + PR:
 
