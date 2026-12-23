@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -eo pipefail
+# Noetic/catkin generated setup hooks can read unset shell variables.
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
@@ -8,6 +9,9 @@ if [[ -f "${ROOT_DIR}/devel/setup.bash" ]]; then
   # shellcheck source=/dev/null
   source "${ROOT_DIR}/devel/setup.bash"
 fi
+
+# Strict unset-variable checks apply to our own contract logic.
+set -u
 
 FAIL=0
 
