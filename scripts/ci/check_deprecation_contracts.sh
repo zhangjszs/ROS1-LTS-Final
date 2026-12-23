@@ -35,17 +35,17 @@ check_not_contains() {
   fi
 }
 
-check_common_legacy_defaults() {
+check_common_legacy_removed() {
   local file="$1"
   local label="$2"
-  check_contains "$file" '<arg name="publish_legacy_cmd_topic" default="false"' "${label}"
-  check_contains "$file" '<arg name="subscribe_legacy_topics" default="false"' "${label}"
+  check_not_contains "$file" '<arg name="publish_legacy_cmd_topic"' "${label}"
+  check_not_contains "$file" '<arg name="subscribe_legacy_topics"' "${label}"
 }
 
-check_vehicle_legacy_defaults() {
+check_vehicle_legacy_removed() {
   local file="$1"
   local label="$2"
-  check_contains "$file" '<arg name="subscribe_legacy_cmd_topic" default="false"' "${label}"
+  check_not_contains "$file" '<arg name="subscribe_legacy_cmd_topic"' "${label}"
 }
 
 main() {
@@ -58,20 +58,20 @@ main() {
   )
 
   for mission in "${missions[@]}"; do
-    echo "[INFO] checking mission deprecation defaults: ${mission##*/}"
-    check_common_legacy_defaults "$mission" "${mission##*/}"
-    check_vehicle_legacy_defaults "$mission" "${mission##*/}"
+    echo "[INFO] checking removed legacy topics: ${mission##*/}"
+    check_common_legacy_removed "$mission" "${mission##*/}"
+    check_vehicle_legacy_removed "$mission" "${mission##*/}"
   done
 
   local full_sim="${ROOT_DIR}/src/fsd_launch/launch/simulation/full_simulation.launch"
-  echo "[INFO] checking mission deprecation defaults: ${full_sim##*/}"
-  check_common_legacy_defaults "$full_sim" "${full_sim##*/}"
+  echo "[INFO] checking removed legacy topics: ${full_sim##*/}"
+  check_common_legacy_removed "$full_sim" "${full_sim##*/}"
 
   local mission_stack="${ROOT_DIR}/src/fsd_launch/launch/subsystems/mission_stack.launch"
-  echo "[INFO] checking mission stack compatibility defaults"
-  check_contains "$mission_stack" '<arg name="publish_legacy_cmd_topic" default="false"' "mission_stack"
-  check_contains "$mission_stack" '<arg name="subscribe_legacy_topics" default="false"' "mission_stack"
-  check_contains "$mission_stack" '<arg name="subscribe_legacy_cmd_topic" default="false"' "mission_stack"
+  echo "[INFO] checking removed mission stack legacy topics"
+  check_not_contains "$mission_stack" '<arg name="publish_legacy_cmd_topic"' "mission_stack"
+  check_not_contains "$mission_stack" '<arg name="subscribe_legacy_topics"' "mission_stack"
+  check_not_contains "$mission_stack" '<arg name="subscribe_legacy_cmd_topic"' "mission_stack"
 
   local control_subsystem="${ROOT_DIR}/src/fsd_launch/launch/subsystems/control.launch"
   local control_entry="${ROOT_DIR}/src/control_ros/launch/controler.launch"

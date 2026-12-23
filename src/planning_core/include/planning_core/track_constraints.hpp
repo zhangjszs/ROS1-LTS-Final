@@ -42,7 +42,9 @@ constexpr bool IsLeftBoundary(int color) {
   return color == cone_type::YELLOW || color == cone_type::RED;
 }
 // Helper: check if a cone color represents a right boundary cone.
-constexpr bool IsRightBoundary(int color) { return color == cone_type::BLUE; }
+constexpr bool IsRightBoundary(int color) {
+  return color == cone_type::BLUE;
+}
 }  // namespace cone_semantic
 
 // ---- 加速赛约束 (ACC_*) ----

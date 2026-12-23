@@ -53,6 +53,7 @@
     <arg name="planning_mission" value="$(arg resolved_mission)"/>
     <arg name="control_mode_profile" value="$(arg mode)"/>
     <arg name="control_mode" value="$(arg control_mode)"/>
+    <arg name="launch_rviz" value="false"/>
     <arg name="enable_perception" value="true"/>
     <arg name="enable_localization" value="false"/>
     <arg name="enable_planning" value="true"/>
@@ -81,6 +82,8 @@
   <!-- Visualization -->
   <include file="$(find fsd_launch)/launch/tools/rviz.launch">
     <arg name="config" value="$(arg rviz_config)"/>
+    <!-- mission_stack already owns the visualization node. -->
+    <arg name="enable_viz_node" value="false"/>
     <arg name="mode" value="$(arg rviz_mode)"/>
   </include>
 </launch>

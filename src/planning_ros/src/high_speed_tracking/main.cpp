@@ -344,8 +344,8 @@ int main(int argc, char** argv) {
   // 初始化可视化发布器（Delaunay/中点/中心线）
   // 订阅者和发布者
   ros::Subscriber subCones = nh->subscribe(params->main.input_cones_topic, 1, callback_ccat);
-  ros::Subscriber subPose =
-      nh->subscribe(params->main.input_pose_topic, 1, &WayComputer::stateCallback, wayComputer.get());
+  ros::Subscriber subPose = nh->subscribe(params->main.input_pose_topic, 1,
+                                          &WayComputer::stateCallback, wayComputer.get());
 
   std::string pathlimits_topic;
   pnh.param<std::string>("output_pathlimits_topic", pathlimits_topic,

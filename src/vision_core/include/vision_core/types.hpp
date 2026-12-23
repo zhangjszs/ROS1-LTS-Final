@@ -21,7 +21,9 @@ constexpr bool IsLeftBoundaryColor(uint8_t color) {
   return color == YELLOW || color == YELLOW_SMALL || color == YELLOW_BIG || color == RED;
 }
 // Check if a cone color represents a right boundary cone (BLUE)
-constexpr bool IsRightBoundaryColor(uint8_t color) { return color == BLUE; }
+constexpr bool IsRightBoundaryColor(uint8_t color) {
+  return color == BLUE;
+}
 
 struct Detection {
   float x, y, w, h;    // bbox center + size (pixels)

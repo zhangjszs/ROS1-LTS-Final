@@ -13,18 +13,29 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   cppcheck:
-    runs-on: ubuntu-20.04
+    runs-on: ubuntu-22.04
+    container:
+      # Preserve the ROS Noetic/Focal ABI on a supported hosted runner.
+      image: osrf/ros:noetic-desktop@sha256:d5b6240d52269a86c3dcdacbca2a94e655a8fe9ea98390f2af0486b496ee6bf3
+    defaults:
+      run:
+        shell: bash
     name: Cppcheck Analysis
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - name: Install cppcheck
         run: |
-          sudo apt-get update
-          sudo apt-get install -y cppcheck
+          apt-get update
+          apt-get install -y cppcheck
 
       - name: Run Cppcheck
         run: |
@@ -41,34 +52,46 @@ jobs:
         timeout-minutes: 10
 
       - name: Upload Cppcheck Report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: cppcheck-report
           path: cppcheck-report.xml
           retention-days: 14
 
   clang-tidy:
-    runs-on: ubuntu-20.04
+    runs-on: ubuntu-22.04
+    container:
+      # Preserve the ROS Noetic/Focal ABI on a supported hosted runner.
+      image: osrf/ros:noetic-desktop@sha256:d5b6240d52269a86c3dcdacbca2a94e655a8fe9ea98390f2af0486b496ee6bf3
+    defaults:
+      run:
+        shell: bash
     name: Clang-Tidy Analysis
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Setup ROS
-        uses: ros-tooling/setup-ros@v0.7
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          required-ros-distributions: noetic
+          persist-credentials: false
+
+      - name: Prepare ROS Noetic container
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends sudo python3-catkin-tools python3-osrf-pycommon python3-rosdep python3-pip ros-noetic-rostest ros-noetic-gtsam libpcl-dev libeigen3-dev libopencv-dev
+          test -f /opt/ros/noetic/setup.bash
+          sudo rosdep init 2>/dev/null || true
+          rosdep update --include-eol-distros --rosdistro noetic
 
       - name: Install clang-tidy and build deps
         timeout-minutes: 10
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            clang-tidy-14 \
             python3-catkin-tools \
             libpcl-dev \
             libeigen3-dev
-          sudo update-alternatives --install /usr/bin/clang-tidy clang-tidy /usr/bin/clang-tidy-14 100
+          # Focal has no clang-tidy-14 apt package; preserve LLVM 14 with a hash-verified wheel.
+          printf '%s\n' 'clang-tidy==14.0.6 --hash=sha256:c9ffcb91f17ee920fdd7a83f30484f3cb4c183f7b490d092373e4a6f2c82729d' > /tmp/clang-tidy-requirements.txt
+          python3 -m pip install --only-binary=:all: --no-deps --require-hashes -r /tmp/clang-tidy-requirements.txt
           clang-tidy --version
 
       - name: Build with compile_commands.json
@@ -95,11 +118,17 @@ jobs:
           done
 
   bandit:
-    runs-on: ubuntu-20.04
+    runs-on: ubuntu-22.04
     name: Python Security Scan
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.8'
 
       - name: Install Bandit
         run: |
@@ -112,7 +141,7 @@ jobs:
           bandit -r src/ -ll
 
       - name: Upload Bandit Report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: bandit-report
           path: bandit-report.json

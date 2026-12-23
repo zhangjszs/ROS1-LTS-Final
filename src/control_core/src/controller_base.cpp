@@ -1,10 +1,8 @@
-#include <algorithm>
-#include <cmath>
 #include "control_core/controller_base.hpp"
 
-#include <limits>
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 namespace control_core {
 
@@ -355,7 +353,8 @@ int ControllerBase::ComputeDefaultPedal() {
   // Reset integral when vehicle is stationary (prevents windup from accumulating
   // while stopped) or when the error sign flips with large magnitude (prevents
   // overshoot when target speed changes significantly).
-  if (car_veloc_ < 0.1 || (std::abs(error) > 3.0 && std::signbit(error) != std::signbit(last_veloc_error_))) {
+  if (car_veloc_ < 0.1 ||
+      (std::abs(error) > 3.0 && std::signbit(error) != std::signbit(last_veloc_error_))) {
     veloc_integra_ = 0.0;
   }
   last_veloc_error_ = error;

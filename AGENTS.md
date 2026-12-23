@@ -76,7 +76,7 @@ tools already own; do not reformat untouched code.
   `FinalizePathLimitsMessage(msg, input_stamp, frame_id)` — see `planning_ros/contract_utils.hpp`.
 - **Safety-critical surfaces**: control command paths, vehicle interface/CAN bridge, EBS,
   braking, command timeouts. Treat changes conservatively: targeted tests + replay validation,
-  and deliver via PR with review (see Delivery Workflow), never as a drive-by change.
+  with explicit owner authorization and the existing safety acceptance requirements. A PR is optional.
 - **Cone color semantics and perception/localization regression baselines** are guarded by
   dedicated CI + `scripts/ci/` scripts; don't loosen thresholds to make a run green.
 
@@ -109,20 +109,27 @@ call something done that wasn't run.
 
 ## Delivery Workflow
 
-Trunk-based development on `main` (the only living branch). It currently has no branch
-protection — that grants autonomy, not license to lower the gates.
+For this personally maintained repository, `main` is the default delivery branch. Authorized
+maintainers self-review and pass the applicable local/CI gates before pushing directly to `main`.
+A PR is optional for review, coordination, or CI evidence; external or independent review is not a
+workflow prerequisite. Existing GitHub protections must not be bypassed.
 
-- **Routine changes** (scoped fixes, features, tuning, docs): implement → scoped validation →
-  self-review → commit to `main` → push. No PR, no issue, no handoff file.
-- **PR reserved for**: architectural changes, safety-critical control/vehicle changes, breaking
-  interface changes, complex migrations, parallel work that would collide, or when independent
-  review genuinely adds value.
+- Do not skip applicable compilation, tests, security scanning, architecture gates, or safety
+  acceptance. Do not change the version, publish a release, or create a formal tag without explicit
+  authorization. A clean build or CI run is not evidence of real-world validation.
+- A PR, when used, must have passing applicable checks and no conflicts before merge.
 - **Issues reserved for** problems that need sustained tracking — not for recording routine
   work. Manage via `gh` CLI per `docs/agents/issue-tracker.md`; labels per
   `docs/agents/triage-labels.md`.
 - **Commits**: Conventional Commits — `<type>(<scope>): <description>` with `feat`, `fix`,
   `chore`, `docs`, `refactor`, `test`. One complete logical change per commit; no mechanical
   splitting. Push in batches of complete changes — every code push re-triggers CI.
+- Run the applicable existing gates and self-review before a consolidated push. Push earlier
+  only for required remote validation, blockers, or handoff, and record why. Do not skip gates.
+- In an existing PR, consolidate related fixes and comment on material decisions, blockers,
+  delivery evidence, and acceptance. Preserve required handoff, negative-test, and safety records.
+- Prefer squash only where project policy permits it and audit or rollback history does not
+  need to be preserved. Keep existing merge, issue, and shared-branch authorization rules.
 - Don't create plan/report/log/handoff files for ordinary tasks. `docs/reports/` holds the
   historical audit and migration records; `docs/plans/` for genuine long-running initiatives.
   Link existing records instead of restating them.

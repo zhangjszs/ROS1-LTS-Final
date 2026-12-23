@@ -1,12 +1,12 @@
 #pragma once
 
+#include <ros/ros.h>
+
 #include <algorithm>
 #include <array>
 #include <cstdint>
 #include <string>
 #include <vector>
-
-#include <ros/ros.h>
 
 #include <autodrive_msgs/topic_contract.hpp>
 #include <std_msgs/ColorRGBA.h>

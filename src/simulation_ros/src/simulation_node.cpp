@@ -184,8 +184,9 @@ class SimulationNode {
 
   void cmdCallback(const autodrive_msgs::HUAT_VehicleCmd::ConstPtr& msg) {
     std::lock_guard<std::mutex> lock(cmd_mutex_);
-    // Issue #12: HUAT_VehicleCmd contract: steering [0-220, center=110], pedal [0-100%], brake [0-100%]
-    // Steering: 110 = center (0 rad), 0 = full left (-max_steering), 220 = full right (+max_steering)
+    // Issue #12: HUAT_VehicleCmd contract: steering [0-220, center=110], pedal [0-100%], brake
+    // [0-100%] Steering: 110 = center (0 rad), 0 = full left (-max_steering), 220 = full right
+    // (+max_steering)
     double steering_normalized = (static_cast<double>(msg->steering) - 110.0) / 110.0;
     steering_normalized = std::clamp(steering_normalized, -1.0, 1.0);
     current_input_.steering = steering_normalized * vehicle_params_.max_steering;
