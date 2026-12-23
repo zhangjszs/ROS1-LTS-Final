@@ -22,6 +22,11 @@
     <arg name="fg_shadow_mode" default="true" doc="FG是否仅影子模式运行"/>
     <arg name="fg_mainline_enable_mapper_fallback" default="true" doc="FG主链模式下是否回退mapper输出"/>
     <arg name="control_mode" default="4" doc="控制模式: 1(accel)/2(line)/3(skidpad)/4(track)"/>
+    <!-- Canonical topics; defaults match mission_stack. Preserve explicit caller overrides. -->
+    <arg name="cmd_topic" default="vehicle/cmd"/>
+    <arg name="carstate_topic" default="localization/car_state"/>
+    <arg name="pathlimits_topic" default="planning/pathlimits"/>
+    <arg name="approaching_goal_topic" default="planning/skidpad/approaching_goal"/>
     <arg name="control_pathlimits_v2_topic" default="planning/pathlimits_v2" doc="控制侧 PathLimitsV2 输入话题"/>
     <arg name="control_enable_pathlimits_v1_subscribe" default="true" doc="控制侧是否订阅 PathLimits V1"/>
     <arg name="control_enable_pathlimits_v2_subscribe" default="false" doc="控制侧是否订阅 PathLimits V2"/>
@@ -58,6 +63,10 @@
         <arg name="planning_mission" value="high_speed"/>
         <arg name="control_mode_profile" value="track"/>
         <arg name="control_mode" value="$(arg control_mode)"/>
+        <arg name="cmd_topic" value="$(arg cmd_topic)"/>
+        <arg name="carstate_topic" value="$(arg carstate_topic)"/>
+        <arg name="pathlimits_topic" value="$(arg pathlimits_topic)"/>
+        <arg name="approaching_goal_topic" value="$(arg approaching_goal_topic)"/>
         <arg name="control_pathlimits_v2_topic" value="$(arg control_pathlimits_v2_topic)"/>
         <arg name="control_enable_pathlimits_v1_subscribe" value="$(arg control_enable_pathlimits_v1_subscribe)"/>
         <arg name="control_enable_pathlimits_v2_subscribe" value="$(arg control_enable_pathlimits_v2_subscribe)"/>

@@ -30,10 +30,18 @@ inline void Log(LogLevel level, const char* fmt, ...) {
     // Default: print to stderr
     const char* prefix = "";
     switch (level) {
-      case LogLevel::DEBUG: prefix = "[DEBUG] "; break;
-      case LogLevel::INFO:  prefix = "[INFO] "; break;
-      case LogLevel::WARN:  prefix = "[WARN] "; break;
-      case LogLevel::ERROR: prefix = "[ERROR] "; break;
+      case LogLevel::DEBUG:
+        prefix = "[DEBUG] ";
+        break;
+      case LogLevel::INFO:
+        prefix = "[INFO] ";
+        break;
+      case LogLevel::WARN:
+        prefix = "[WARN] ";
+        break;
+      case LogLevel::ERROR:
+        prefix = "[ERROR] ";
+        break;
     }
     fprintf(stderr, "%s", prefix);
     vfprintf(stderr, fmt, args);

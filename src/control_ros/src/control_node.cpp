@@ -7,15 +7,15 @@
 
 #include <ros/ros.h>
 
+#include <algorithm>
 #include <clocale>
+#include <cmath>
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
 #include <memory>
 #include <string>
 #include <vector>
-#include <algorithm>
-#include <cmath>
 
 #include <autodrive_msgs/HUAT_CarState.h>
 #include <autodrive_msgs/HUAT_PathLimits.h>
@@ -320,8 +320,8 @@ class ControlNode {
       pnh_.param("compat/enable_pathlimits_v2_subscribe", enable_pathlimits_v2_subscribe_, false);
       pnh_.param("compat/enable_pathlimits_v2_auto_fallback", enable_pathlimits_v2_auto_fallback_,
                  true);
-      pnh_.param("compat/pathlimits_source_stale_timeout_sec",
-                 pathlimits_source_stale_timeout_sec_, -1.0);
+      pnh_.param("compat/pathlimits_source_stale_timeout_sec", pathlimits_source_stale_timeout_sec_,
+                 -1.0);
 
       if (enable_pathlimits_v2_subscribe_) {
         sub_pathlimits_v2_ =
@@ -388,7 +388,8 @@ class ControlNode {
       if (now > msgs->header.stamp) {
         double age = (now - msgs->header.stamp).toSec();
         if (age > pose_timeout_sec_) {
-          ROS_WARN_THROTTLE(1.0, "[control] Stale CarState header stamp age: %.3fs (threshold: %.3fs)",
+          ROS_WARN_THROTTLE(1.0,
+                            "[control] Stale CarState header stamp age: %.3fs (threshold: %.3fs)",
                             age, pose_timeout_sec_);
           return;
         }
@@ -430,7 +431,9 @@ class ControlNode {
 
     // B1 & Issue #8 & #9: Reject paths with fewer than 2 points; do NOT update watchdog
     if (path_len < 2) {
-      ROS_WARN_THROTTLE(1.0, "[control] Received path with %zu points (minimum 2 required), rejecting.", path_len);
+      ROS_WARN_THROTTLE(1.0,
+                        "[control] Received path with %zu points (minimum 2 required), rejecting.",
+                        path_len);
       path_ready_ = false;
       PublishDiagnostics(true);
       return;
@@ -521,7 +524,8 @@ class ControlNode {
     return value == 0;
   }
 
-  autodrive_msgs::HUAT_VehicleCmd BuildStopCommand(uint8_t racing_status = 5, uint8_t brake_force = 80) {
+  autodrive_msgs::HUAT_VehicleCmd BuildStopCommand(uint8_t racing_status = 5,
+                                                   uint8_t brake_force = 80) {
     autodrive_msgs::HUAT_VehicleCmd cmd;
     cmd.head1 = 0XAA;
     cmd.head2 = 0X55;
@@ -540,9 +544,7 @@ class ControlNode {
     return cmd;
   }
 
-  void PublishEmergencyStop() {
-    PublishCommand(BuildStopCommand(5, 80));
-  }
+  void PublishEmergencyStop() { PublishCommand(BuildStopCommand(5, 80)); }
 
   void PublishCommand(const autodrive_msgs::HUAT_VehicleCmd& cmd) { pub_cmd_.publish(cmd); }
 

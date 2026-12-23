@@ -20,9 +20,7 @@ struct ConeType {
   }
 
   /// Check if a cone type is a boundary cone (blue or red)
-  static constexpr bool IsBoundary(std::uint8_t type) {
-    return type == kBlue || type == kRed;
-  }
+  static constexpr bool IsBoundary(std::uint8_t type) { return type == kBlue || type == kRed; }
 
   /// Check if a cone type is yellow (small or big)
   static constexpr bool IsYellow(std::uint8_t type) {

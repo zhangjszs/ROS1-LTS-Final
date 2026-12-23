@@ -285,7 +285,7 @@ void UserNode::recv_msg_vehcileCMD_callack(
   vehicle_tx_msg[4] = vehicle_cmd_msg.brake_force;
   vehicle_tx_msg[5] = vehicle_cmd_msg.pedal_ratio;
   vehicle_tx_msg[6] = vehicle_cmd_msg.gear_position;
-  vehicle_tx_msg[7] = 2;    // EBS working mode
+  vehicle_tx_msg[7] = 2;  // EBS working mode
   vehicle_tx_msg[8] = vehicle_cmd_msg.racing_num;
   vehicle_tx_msg[9] = vehicle_cmd_msg.racing_status;
   // Compute checksum over bytes 0-9

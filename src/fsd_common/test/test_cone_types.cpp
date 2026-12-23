@@ -1,6 +1,6 @@
-#include <gtest/gtest.h>
-
 #include "fsd_common/cone_types.hpp"
+
+#include <gtest/gtest.h>
 
 using fsd_common::ConeType;
 
