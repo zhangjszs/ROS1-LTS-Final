@@ -205,23 +205,22 @@ S8-all     ○         ○        ○           ●         ○            ○
        --bag <bag_path> \
        --est-topic /localization/car_state \
        --ref-topic /pbox_pub/Ins \
-       --output docs/baseline/localization_eval.csv
+       --output-csv docs/baseline/localization_eval.csv
      ↓
 3. 计算指标
    $ python3 perf_reports/scripts/evaluate_localization_metrics.py \
-       --csv docs/baseline/localization_eval.csv \
+       --input-csv docs/baseline/localization_eval.csv \
        --label "baseline_v1" \
        --output-json docs/baseline/localization_baseline.json \
        --output-md docs/baseline/localization_metrics.md
      ↓
-4. 回归门控 (与 baseline 对比)
+4. 补齐两组指标后，对比候选与基线（指标要求见 §6.4）
    $ python3 perf_reports/scripts/check_regression_gate.py \
        --baseline docs/baseline/localization_baseline.json \
        --candidate docs/candidate/localization_candidate.json \
-       --gate-config docs/baseline/rollback_gate.yaml
+       --gate-config docs/integration/baseline/rollback_gate.yaml
      ↓
-5. 生成报告
-   $ python3 perf_reports/scripts/generate_baseline_dashboard.py
+5. 查看 docs/baseline/regression_gate_result.json 和同名 Markdown 报告
 ```
 
 ### 6.2 无 GT 代理指标快速评估（新增）
@@ -247,48 +246,45 @@ python3 perf_reports/scripts/evaluate_localization_bag_proxy_metrics.py \
 
 ### 6.3 FG vs Mapper A/B 对比（Phase 2）
 
-在双输出模式下，同时评估两个后端：
+在仓库根目录运行。将 `BAG` 设为同一份双输出回放文件，先核对估计话题和参考话题。
 
+```bash
+python3 perf_reports/scripts/build_localization_eval_csv_from_bag.py \
+    --bag "$BAG" --est-topic /localization/mapper/car_state --output-csv mapper_eval.csv
+python3 perf_reports/scripts/build_localization_eval_csv_from_bag.py \
+    --bag "$BAG" --est-topic /localization/fg/car_state --output-csv fg_eval.csv
+
+python3 perf_reports/scripts/evaluate_localization_metrics.py \
+    --input-csv mapper_eval.csv --label mapper \
+    --output-json mapper_baseline.json --output-md mapper_metrics.md
+python3 perf_reports/scripts/evaluate_localization_metrics.py \
+    --input-csv fg_eval.csv --label factor_graph \
+    --output-json fg_candidate.json --output-md fg_metrics.md
 ```
-# 提取 mapper 输出
-$ python3 build_localization_eval_csv_from_bag.py \
-    --est-topic /localization/car_state \
-    --output mapper_eval.csv
 
-# 提取 FG 输出
-$ python3 build_localization_eval_csv_from_bag.py \
-    --est-topic /localization/car_state_fg \
-    --output fg_eval.csv
+按 §6.4 补齐指标后运行以下命令。
 
-# 分别计算指标
-$ python3 evaluate_localization_metrics.py --csv mapper_eval.csv --label mapper
-$ python3 evaluate_localization_metrics.py --csv fg_eval.csv --label factor_graph
-
-# 对比
-$ python3 check_regression_gate.py \
-    --baseline mapper_baseline.json \
-    --candidate fg_baseline.json
+```bash
+python3 perf_reports/scripts/check_regression_gate.py \
+    --baseline mapper_baseline.json --candidate fg_candidate.json
 ```
 
 ### 6.4 回归门控配置
 
-`docs/baseline/rollback_gate.yaml`:
+默认读取 [rollback_gate.yaml](../../integration/baseline/rollback_gate.yaml) 下的 `gates`。
+两份 JSON 都要在 `metrics` 中提供全部 10 项指标。CSV 评估器仅生成位置和航向 RMS
+及恢复时间，无恢复事件时恢复时间可能为空。其余指标需要同一轮实验的独立测量，
+缺失时不能以零代填。单独运行 CSV 评估器无法证明完整门控通过。
 
-```yaml
-gates:
-  position_rms_m:
-    regression_pct: 10    # 允许最多 10% 退化
-    absolute_max: 1.0     # 绝对上限 1.0m
-  heading_rms_deg:
-    regression_pct: 10
-    absolute_max: 5.0
-  recovery_time_mean_s:
-    regression_pct: 20
-    absolute_max: 5.0
-  opt_time_ms:
-    regression_pct: 15
-    absolute_max: 8.0
-```
+- `absolute_max` 限制候选值上限，数值升高代表退化。单帧优化耗时 `opt_time_ms`
+  传入已统计的 P99 毫秒数，或带 `p99` 的对象，不能用均值替代。
+- `absolute_min` 限制候选值下限，数值下降代表退化。地图一致性和关联准确率取 0 到 1。
+- 相对退化必须同时满足 `regression_pct`。刚好达到上限或下限时允许通过。
+  基线为零时，退化直接判失败，无法计算的百分比在 JSON 中写为 `null`。
+- 退出码 0 表示所有配置项通过。指标缺失、无效、超限，或配置与输入文件错误均返回 2。
+  先检查退出码，再查看本次报告的 `reason`。配置或文件解析错误时只输出错误信息。
+- 旧版 `gate.perf.metrics`、`gate.localization.metrics` 仍可通过 `--gate-config`
+  指定，分别使用 `--perf-baseline/--perf-candidate` 与 `--loc-baseline/--loc-candidate`。
 
 ---
 
