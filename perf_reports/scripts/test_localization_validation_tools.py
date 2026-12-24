@@ -7,7 +7,6 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-
 SCRIPT_DIR = Path(__file__).resolve().parent
 COMPARE_BACKENDS_PATH = SCRIPT_DIR / "compare_backends.py"
 CONE_GT_ANNOTATOR_PATH = SCRIPT_DIR / "cone_gt_annotator.py"
@@ -15,7 +14,10 @@ LOCALIZATION_CI_PATH = (
     SCRIPT_DIR.parent.parent / ".github" / "workflows" / "localization_regression_ci.yaml"
 )
 FG_MAINLINE_REPLAY_SCRIPT = (
-    SCRIPT_DIR.parent.parent / "scripts" / "validation" / "validate_localization_fg_mainline_replay.sh"
+    SCRIPT_DIR.parent.parent
+    / "scripts"
+    / "validation"
+    / "validate_localization_fg_mainline_replay.sh"
 )
 
 
@@ -119,6 +121,7 @@ class LocalizationValidationToolsTest(unittest.TestCase):
         self.assertIn("inject_scenario.py", content)
         self.assertIn("localization_health_check.sh", content)
         self.assertIn("localization_log_check.sh", content)
+        self.assertIn('      - "perf_reports/requirements.txt"', content)
 
     def test_fg_mainline_replay_script_exists_and_has_core_checks(self):
         self.assertTrue(FG_MAINLINE_REPLAY_SCRIPT.exists())
